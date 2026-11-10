@@ -202,7 +202,7 @@ export function Sheet({
           </div>
           <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pt-1 pb-1 md:px-3 md:pt-3">
             <div className="justify-self-start">
-              <Button variant="ghost" onClick={onClose} className="font-normal">
+              <Button variant="ghost" weight="normal" onClick={onClose}>
                 {cancelLabel}
               </Button>
             </div>

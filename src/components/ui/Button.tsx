@@ -2,17 +2,18 @@ import type { ComponentProps } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'danger-ghost'
 export type ButtonSize = 'md' | 'sm'
 
 const base =
-  'relative inline-flex shrink-0 select-none items-center justify-center rounded-xl font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40'
+  'relative inline-flex shrink-0 select-none items-center justify-center rounded-xl transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40'
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-white hover:bg-primary-strong active:bg-primary-strong',
   secondary: 'border border-border bg-surface text-text hover:bg-background active:bg-border/60',
   ghost: 'text-primary hover:bg-primary/8 active:bg-primary/15',
   danger: 'bg-danger text-white hover:bg-danger/90 active:bg-danger/80',
+  'danger-ghost': 'text-danger hover:bg-danger/8 active:bg-danger/15',
 }
 
 const sizes: Record<ButtonSize, string> = {
@@ -24,6 +25,8 @@ const sizes: Record<ButtonSize, string> = {
 interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant
   size?: ButtonSize
+  /** iOS uses regular weight for "Cancelar", semibold for main actions. */
+  weight?: 'normal' | 'semibold'
   icon?: LucideIcon
   fullWidth?: boolean
 }
@@ -31,6 +34,7 @@ interface ButtonProps extends ComponentProps<'button'> {
 export function Button({
   variant = 'secondary',
   size = 'md',
+  weight = 'semibold',
   icon: Icon,
   fullWidth,
   className,
@@ -41,7 +45,14 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
+      className={cn(
+        base,
+        variants[variant],
+        sizes[size],
+        weight === 'semibold' ? 'font-semibold' : 'font-normal',
+        fullWidth && 'w-full',
+        className,
+      )}
       {...props}
     >
       {Icon && <Icon size={size === 'sm' ? 16 : 18} strokeWidth={2} aria-hidden />}
