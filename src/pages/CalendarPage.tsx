@@ -6,8 +6,8 @@ import { HeatLegend } from '@/components/calendar/HeatLegend'
 import { Page } from '@/components/layout/Page'
 import { Button, IconButton } from '@/components/ui'
 import { useHotkeys } from '@/hooks/useHotkeys'
+import { useToday } from '@/hooks/useToday'
 import { formatMonthTitle, monthGrid, parseMonthKey, shiftMonthKey } from '@/lib/calendar'
-import { todayKey } from '@/lib/dates'
 import { dailyProgressMap } from '@/lib/stats'
 import { useAllTasks } from '@/store'
 
@@ -16,7 +16,7 @@ const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 export function CalendarPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = todayKey()
+  const today = useToday()
   const currentMonth = today.slice(0, 7)
   const monthParam = params.get('mes')
   // Month lives in the URL so "back" from a day returns to the same month.

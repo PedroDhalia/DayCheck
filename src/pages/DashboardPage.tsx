@@ -7,7 +7,7 @@ import { StatTile } from '@/components/dashboard/StatTile'
 import { Page } from '@/components/layout/Page'
 import { PERIOD_ICONS } from '@/components/tasks/periodIcons'
 import { Card, EmptyState, SegmentedControl } from '@/components/ui'
-import { todayKey } from '@/lib/dates'
+import { useToday } from '@/hooks/useToday'
 import { pluralize } from '@/lib/format'
 import { PERIOD_LABELS, PERIODS } from '@/lib/periods'
 import { computeDashboard, computeStreaks, rangeDays, type RangeKind } from '@/lib/stats'
@@ -39,7 +39,7 @@ export function DashboardPage() {
 
   const tasks = useAllTasks()
   const types = useTaskTypes()
-  const today = todayKey()
+  const today = useToday()
 
   const stats = useMemo(
     () => computeDashboard(tasks, rangeDays(range, today), types.map((t) => t.id)),

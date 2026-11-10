@@ -36,7 +36,8 @@ export function TaskItem({ task, type, onToggle, onOpen, onDelete }: TaskItemPro
 
       <div
         {...handlers}
-        className="relative flex touch-pan-y items-start gap-3 bg-background pl-1"
+        // select-none + no callout: long-press/swipe on iOS must not select text.
+        className="relative flex touch-pan-y items-start gap-3 bg-background pl-1 select-none [-webkit-touch-callout:none]"
         style={{
           transform: offset ? `translateX(${offset}px)` : undefined,
           transition: dragging ? 'none' : 'transform 200ms var(--ease-out-soft)',

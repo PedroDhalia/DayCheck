@@ -7,7 +7,8 @@ import { PeriodSection } from '@/components/tasks/PeriodSection'
 import { TaskFormSheet, type TaskFormDefaults } from '@/components/tasks/TaskFormSheet'
 import { Button, Chip, EmptyState, IconButton, ProgressBar, showToast } from '@/components/ui'
 import { useHotkeys } from '@/hooks/useHotkeys'
-import { currentTime, formatShortDate, isValidDateKey, shiftDateKey, todayKey } from '@/lib/dates'
+import { useToday } from '@/hooks/useToday'
+import { currentTime, formatShortDate, isValidDateKey, shiftDateKey } from '@/lib/dates'
 import { PERIODS, periodFromTime } from '@/lib/periods'
 import { groupByPeriod, progressOf, toPercent } from '@/lib/tasks'
 import { typeColorValue } from '@/lib/typeColors'
@@ -17,7 +18,7 @@ import type { Task } from '@/types'
 
 export function TodayPage() {
   const { date: param } = useParams()
-  const today = todayKey()
+  const today = useToday()
   if (param !== undefined && !isValidDateKey(param)) return <Navigate to="/" replace />
   return <DayView date={param ?? today} today={today} />
 }
@@ -101,70 +102,73 @@ function DayView({ date, today }: { date: string; today: string }) {
         onNew={openNew}
       />
 
-      {tasks.length === 0 ? (
-        <EmptyState
-          icon={CalendarCheck}
-          title={isToday ? 'Seu dia está livre' : 'Nada planejado'}
-          description={isToday ? 'Adicione o que você quer fazer hoje.' : 'Nenhuma task para este dia.'}
-          action={
-            <Button variant="primary" icon={Plus} onClick={openNew}>
-              Nova task
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          {progress.ratio !== null && (
-            <div className="mb-5">
-              <ProgressBar value={progress.ratio} label="Progresso do dia" />
-              <p className="mt-2 text-footnote text-text-secondary tabular-nums">
-                {activeType && `${activeType.name} · `}
-                {progress.done} de {progress.total} · {toPercent(progress.ratio)}%
-              </p>
-            </div>
-          )}
+      {/* Keyed by date: a short fade when switching days. */}
+      <div key={date} className="animate-fade-in">
+        {tasks.length === 0 ? (
+          <EmptyState
+            icon={CalendarCheck}
+            title={isToday ? 'Seu dia está livre' : 'Nada planejado'}
+            description={isToday ? 'Adicione o que você quer fazer hoje.' : 'Nenhuma task para este dia.'}
+            action={
+              <Button variant="primary" icon={Plus} onClick={openNew}>
+                Nova task
+              </Button>
+            }
+          />
+        ) : (
+          <>
+            {progress.ratio !== null && (
+              <div className="mb-5">
+                <ProgressBar value={progress.ratio} label="Progresso do dia" />
+                <p className="mt-2 text-footnote text-text-secondary tabular-nums">
+                  {activeType && `${activeType.name} · `}
+                  {progress.done} de {progress.total} · {toPercent(progress.ratio)}%
+                </p>
+              </div>
+            )}
 
-          {types.length > 0 && (
-            <div
-              role="group"
-              aria-label="Filtrar por tipo"
-              className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-              <Chip selected={!activeType} onClick={() => setTypeFilter(null)}>
-                Todos
-              </Chip>
-              {types.map((t) => (
-                <Chip
-                  key={t.id}
-                  color={typeColorValue(t.color)}
-                  selected={activeType?.id === t.id}
-                  onClick={() => setTypeFilter(activeType?.id === t.id ? null : t.id)}
-                >
-                  {t.name}
+            {types.length > 0 && (
+              <div
+                role="group"
+                aria-label="Filtrar por tipo"
+                className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+              >
+                <Chip selected={!activeType} onClick={() => setTypeFilter(null)}>
+                  Todos
                 </Chip>
-              ))}
-            </div>
-          )}
+                {types.map((t) => (
+                  <Chip
+                    key={t.id}
+                    color={typeColorValue(t.color)}
+                    selected={activeType?.id === t.id}
+                    onClick={() => setTypeFilter(activeType?.id === t.id ? null : t.id)}
+                  >
+                    {t.name}
+                  </Chip>
+                ))}
+              </div>
+            )}
 
-          {visible.length === 0 && activeType ? (
-            <EmptyState size="sm" title={`Nenhuma task de ${activeType.name} neste dia.`} />
-          ) : (
-            <div className="flex flex-col gap-6">
-              {PERIODS.map((period) => (
-                <PeriodSection
-                  key={period}
-                  period={period}
-                  tasks={groups[period]}
-                  typeMap={typeMap}
-                  onToggle={handleToggle}
-                  onOpen={openEdit}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
+            {visible.length === 0 && activeType ? (
+              <EmptyState size="sm" title={`Nenhuma task de ${activeType.name} neste dia.`} />
+            ) : (
+              <div className="flex flex-col gap-6">
+                {PERIODS.map((period) => (
+                  <PeriodSection
+                    key={period}
+                    period={period}
+                    tasks={groups[period]}
+                    typeMap={typeMap}
+                    onToggle={handleToggle}
+                    onOpen={openEdit}
+                    onDelete={handleDelete}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       <p className="mt-12 hidden text-caption text-text-muted pointer-fine:md:block">
         Atalhos: <Kbd>N</Kbd> nova task · <Kbd>←</Kbd> <Kbd>→</Kbd> trocar de dia · <Kbd>T</Kbd> hoje
