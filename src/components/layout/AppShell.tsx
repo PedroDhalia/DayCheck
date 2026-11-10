@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { Toaster } from '@/components/ui/Toaster'
 import { Sidebar } from './Sidebar'
 import { TabBar } from './TabBar'
 
@@ -10,6 +11,7 @@ export function AppShell() {
         <Outlet />
       </main>
       <TabBar />
+      <Toaster />
     </div>
   )
 }
