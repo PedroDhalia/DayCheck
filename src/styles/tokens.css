@@ -40,13 +40,14 @@
   --color-type-oliva: #a3a06a;
   --color-type-petroleo: #6f9a98;
 
-  /* Calendar heatmap: has tasks at 0% → 100% */
-  --color-heat-0: #efe5d7;
-  --color-heat-1: #e6d5bf;
-  --color-heat-2: #d6bd9d;
-  --color-heat-3: #c0a07c;
-  --color-heat-4: #a6825d;
-  --color-heat-5: #8b6b4a;
+  /* Calendar heatmap: has tasks at 0% → 100%.
+     Levels 0–3 take dark text, 4–5 white text (both ≥ 4.5:1). */
+  --color-heat-0: #efe5d7; /* 0% */
+  --color-heat-1: #e6d5bf; /* 1–24% */
+  --color-heat-2: #d8c1a3; /* 25–49% */
+  --color-heat-3: #b8966f; /* 50–74% */
+  --color-heat-4: #8b6b4a; /* 75–99% */
+  --color-heat-5: #6b4f36; /* 100% */
 
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
