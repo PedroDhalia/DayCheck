@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { DEFAULT_TYPES } from '@/lib/defaults'
 import { createId } from '@/lib/id'
-import type { Period, Task, TaskType } from '@/types'
+import type { DataSnapshot, Period, Task, TaskType } from '@/types'
 
 /** Editable fields of a task. */
 export interface TaskInput {
@@ -16,12 +16,6 @@ export interface TaskInput {
 export interface TypeInput {
   name: string
   color: string
-}
-
-/** Everything that is persisted (also the backup format's payload). */
-export interface DataSnapshot {
-  tasks: Task[]
-  types: TaskType[]
 }
 
 interface DataState extends DataSnapshot {

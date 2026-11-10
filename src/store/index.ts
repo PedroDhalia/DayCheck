@@ -3,10 +3,10 @@
  * `dataActions` — never touching storage directly.
  */
 import { useShallow } from 'zustand/react/shallow'
-import type { Task, TaskType } from '@/types'
-import { useDataStore, type DataSnapshot, type TaskInput, type TypeInput } from './dataStore'
+import type { DataSnapshot, Task, TaskType } from '@/types'
+import { useDataStore, type TaskInput, type TypeInput } from './dataStore'
 
-export type { DataSnapshot, TaskInput, TypeInput }
+export type { TaskInput, TypeInput }
 
 export function useTasksForDate(date: string): Task[] {
   return useDataStore(useShallow((s) => s.tasks.filter((t) => t.date === date)))

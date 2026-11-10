@@ -25,3 +25,9 @@ export interface Task {
   /** ISO timestamp */
   createdAt: string
 }
+
+/** Everything the app persists (also the payload of a backup file). */
+export interface DataSnapshot {
+  tasks: Task[]
+  types: TaskType[]
+}

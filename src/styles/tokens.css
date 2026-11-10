@@ -8,8 +8,11 @@
  * Utilities reference the variables, so a dark theme later only needs
  * to redefine the same variables, e.g.:
  *   [data-theme='dark'] { --color-background: #1f1a15; ... }
+ *
+ * `static` = always emit every variable. Without it Tailwind drops vars not
+ * used by a utility, and type/heatmap colors are applied via inline styles.
  */
-@theme {
+@theme static {
   /* Only our palette — no stray Tailwind grays/blues. */
   --color-*: initial;
 
