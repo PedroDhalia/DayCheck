@@ -1,0 +1,81 @@
+/*
+ * DayCheck design tokens.
+ *
+ * Tailwind v4 turns every variable below into a utility class
+ * (e.g. --color-primary → bg-primary, text-primary, border-primary)
+ * AND emits it as a real CSS variable on :root (var(--color-primary)).
+ *
+ * Utilities reference the variables, so a dark theme later only needs
+ * to redefine the same variables, e.g.:
+ *   [data-theme='dark'] { --color-background: #1f1a15; ... }
+ */
+@theme {
+  /* Only our palette — no stray Tailwind grays/blues. */
+  --color-*: initial;
+
+  /* Core palette */
+  --color-background: #f5efe6; /* bege principal */
+  --color-surface: #fbf8f3; /* cards e sheets */
+  --color-border: #e6dccd; /* divisórias finas */
+  --color-primary: #8b6b4a; /* marrom: ações e destaques */
+  --color-primary-strong: #6b4f36; /* hover/pressionado, ênfase */
+  --color-text: #3b2f25; /* texto principal */
+  --color-text-secondary: #786856; /* secundário legível (contraste AA) */
+  --color-text-muted: #9a8b7a; /* placeholders, dicas, decorativo */
+  --color-success: #7d8b5a; /* verde-oliva */
+  --color-danger: #b5583f; /* exclusão, tom terracota escuro */
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Task type palette (earthy pastels). Stored on TaskType.color as the key. */
+  --color-type-terracota: #c9876b;
+  --color-type-salvia: #93a68a;
+  --color-type-azul: #8a9db0;
+  --color-type-mostarda: #cfa64e;
+  --color-type-rose: #cf9f9c;
+  --color-type-lavanda: #a496b0;
+  --color-type-oliva: #a3a06a;
+  --color-type-petroleo: #6f9a98;
+
+  /* Calendar heatmap: has tasks at 0% → 100% */
+  --color-heat-0: #efe5d7;
+  --color-heat-1: #e6d5bf;
+  --color-heat-2: #d6bd9d;
+  --color-heat-3: #c0a07c;
+  --color-heat-4: #a6825d;
+  --color-heat-5: #8b6b4a;
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+
+  --text-*: initial;
+  --text-caption: 0.75rem; /* 12px */
+  --text-caption--line-height: 1rem;
+  --text-footnote: 0.8125rem; /* 13px */
+  --text-footnote--line-height: 1.125rem;
+  --text-subhead: 0.875rem; /* 14px */
+  --text-subhead--line-height: 1.25rem;
+  --text-callout: 1rem; /* 16px */
+  --text-callout--line-height: 1.375rem;
+  --text-body: 1.0625rem; /* 17px */
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.375rem; /* 22px */
+  --text-title--line-height: 1.75rem;
+  --text-stat: 2rem; /* 32px — dashboard numbers */
+  --text-stat--line-height: 2.25rem;
+  --text-large-title: 2.125rem; /* 34px — iOS large title */
+  --text-large-title--line-height: 2.5rem;
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  /* Layout */
+  --tabbar-height: 3.5rem; /* 56px, without safe area */
+  --sidebar-width: 15rem; /* 240px */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
