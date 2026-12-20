@@ -2,6 +2,13 @@ import { useMemo, useState } from 'react'
 import { CalendarCheck, Plus } from 'lucide-react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Page } from '@/components/layout/Page'
+import { RecurringFormSheet } from '@/components/recurring/RecurringFormSheet'
+import {
+  deleteRecurringWithUndo,
+  saveRecurring,
+  toastRecurringCreated,
+  toggleRecurringPaused,
+} from '@/components/recurring/recurringActions'
 import { DayHeader } from '@/components/tasks/DayHeader'
 import { PeriodSection } from '@/components/tasks/PeriodSection'
 import { TaskFormSheet, type TaskFormDefaults } from '@/components/tasks/TaskFormSheet'
@@ -10,11 +17,12 @@ import { useHotkeys } from '@/hooks/useHotkeys'
 import { useToday } from '@/hooks/useToday'
 import { currentTime, formatShortDate, isValidDateKey, shiftDateKey } from '@/lib/dates'
 import { PERIODS, periodFromTime } from '@/lib/periods'
+import { previewInstances } from '@/lib/recurring'
 import { groupByPeriod, progressOf, toPercent } from '@/lib/tasks'
 import { typeColorValue } from '@/lib/typeColors'
-import { dataActions, useTasksForDate, useTaskTypes, type TaskInput } from '@/store'
+import { dataActions, useRecurringTasks, useTasksForDate, useTaskTypes, type TaskInput } from '@/store'
 import { useUiStore } from '@/store/uiStore'
-import type { Task } from '@/types'
+import type { RecurringTask, Task, Weekday } from '@/types'
 
 export function TodayPage() {
   const { date: param } = useParams()
@@ -30,10 +38,28 @@ interface FormState {
   task?: Task
 }
 
+interface RuleFormState {
+  key: number
+  open: boolean
+  rule?: RecurringTask
+}
+
+/** Time for one sheet to slide away before the next one opens. */
+const SHEET_SWAP_MS = 250
+
 function DayView({ date, today }: { date: string; today: string }) {
   const navigate = useNavigate()
-  const tasks = useTasksForDate(date)
+  const stored = useTasksForDate(date)
+  const rules = useRecurringTasks()
   const types = useTaskTypes()
+
+  // Future days: recurring tasks show as previews, saved only when touched.
+  const previews = useMemo(
+    () => (date > today ? previewInstances(rules, stored, date) : []),
+    [rules, stored, date, today],
+  )
+  const tasks = useMemo(() => (previews.length > 0 ? [...stored, ...previews] : stored), [stored, previews])
+  const ruleMap = useMemo(() => new Map(rules.map((r) => [r.id, r])), [rules])
   const typeFilter = useUiStore((s) => s.typeFilter)
   const setTypeFilter = useUiStore((s) => s.setTypeFilter)
 
@@ -52,6 +78,14 @@ function DayView({ date, today }: { date: string; today: string }) {
   const openEdit = (task: Task) => setForm((f) => ({ key: f.key + 1, open: true, task }))
   const closeForm = () => setForm((f) => ({ ...f, open: false }))
 
+  const [ruleForm, setRuleForm] = useState<RuleFormState>({ key: 0, open: false })
+  const closeRuleForm = () => setRuleForm((f) => ({ ...f, open: false }))
+  function editRecurringFromTask(rule: RecurringTask) {
+    closeForm()
+    // After the task sheet slides away, so focus goes back to the list first.
+    setTimeout(() => setRuleForm((f) => ({ key: f.key + 1, open: true, rule })), SHEET_SWAP_MS)
+  }
+
   const formDefaults: TaskFormDefaults = {
     date,
     period: isToday ? periodFromTime(currentTime()) : 'morning',
@@ -65,21 +99,42 @@ function DayView({ date, today }: { date: string; today: string }) {
 
   useHotkeys({ n: openNew, ArrowLeft: goPrev, ArrowRight: goNext, t: goToday })
 
+  /** A previewed (future) instance is saved before it can be changed. */
+  function realize(task: Task): Task {
+    if (!task.recurringId || !previews.some((p) => p.id === task.id)) return task
+    return dataActions.materializeInstance(task.recurringId, task.date, task.id) ?? task
+  }
+
+  const manageRecurring = { label: 'Gerenciar', onClick: () => navigate('/ajustes/recorrentes') }
+
   function handleToggle(task: Task, completed: boolean) {
-    dataActions.setTaskCompleted(task.id, completed)
+    dataActions.setTaskCompleted(realize(task).id, completed)
   }
 
   function handleDelete(task: Task) {
-    const removed = dataActions.deleteTask(task.id)
+    const removed = dataActions.deleteTask(realize(task).id)
     if (!removed) return
     showToast({
-      message: 'Task excluída',
+      // A recurring task's instance leaves this day only.
+      message: removed.recurringId ? 'Task removida deste dia' : 'Task excluída',
       action: { label: 'Desfazer', onClick: () => dataActions.restoreTask(removed) },
     })
   }
 
-  function handleSubmit(input: TaskInput, task?: Task) {
-    if (task) dataActions.updateTask(task.id, input)
+  function handleSubmit(input: TaskInput, task: Task | undefined, repeat: Weekday[] | null) {
+    if (repeat) {
+      if (task) {
+        const real = realize(task)
+        dataActions.updateTask(real.id, input)
+        dataActions.makeTaskRecurring(real.id, repeat)
+      } else {
+        dataActions.addRecurring({ ...input, weekdays: repeat }, input.date)
+      }
+      toastRecurringCreated(repeat, manageRecurring)
+      return
+    }
+
+    if (task) dataActions.updateTask(realize(task).id, input)
     else dataActions.addTask(input)
 
     // Saved to another day: tell the user where it went.
@@ -193,10 +248,24 @@ function DayView({ date, today }: { date: string; today: string }) {
         open={form.open}
         onClose={closeForm}
         task={form.task}
+        recurring={form.task?.recurringId ? ruleMap.get(form.task.recurringId) : undefined}
         defaults={formDefaults}
         types={types}
         onSubmit={handleSubmit}
         onDelete={handleDelete}
+        onEditRecurring={editRecurringFromTask}
+      />
+
+      <RecurringFormSheet
+        key={`rule-${ruleForm.key}`}
+        open={ruleForm.open}
+        onClose={closeRuleForm}
+        rule={ruleForm.rule}
+        defaults={formDefaults}
+        types={types}
+        onSubmit={(input, rule) => saveRecurring(input, rule, manageRecurring)}
+        onTogglePaused={toggleRecurringPaused}
+        onDelete={deleteRecurringWithUndo}
       />
     </Page>
   )

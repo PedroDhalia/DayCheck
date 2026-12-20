@@ -1,6 +1,6 @@
 # DayCheck
 
-App simples de rotina diária: tasks separadas em **Manhã, Tarde e Noite**, calendário com a % de conclusão de cada dia e um dashboard com análises. Visual inspirado no app Notas do iPhone, em bege e marrom.
+App simples de rotina diária: tasks separadas em **Manhã, Tarde e Noite**, tasks recorrentes que entram sozinhas na lista, calendário com a % de conclusão de cada dia e um dashboard com análises. Visual inspirado no app Notas do iPhone, em bege e marrom.
 
 Funciona no celular (instalável como PWA, offline) e no desktop. Os dados ficam salvos no próprio dispositivo (localStorage), sem login nem servidor.
 
@@ -37,7 +37,7 @@ Pelo `npm run dev -- --host` (http na rede local) dá para usar e testar a inter
 
 ## Atalhos (desktop)
 
-`N` nova task · `←` `→` trocar de dia (ou de mês, no calendário) · `T` voltar para hoje · `Enter` salva o formulário · `Esc` fecha.
+`N` nova task (ou nova recorrente, na tela de recorrentes) · `←` `→` trocar de dia (ou de mês, no calendário) · `T` voltar para hoje · `Enter` salva o formulário · `Esc` fecha.
 
 ## Estrutura
 
@@ -45,15 +45,16 @@ Pelo `npm run dev -- --host` (http na rede local) dá para usar e testar a inter
 src/
   components/
     ui/          # design system: Button, Checkbox, Chip, Sheet, Toast...
-    tasks/       # TaskItem, PeriodSection, TaskFormSheet, DayHeader
+    tasks/       # TaskItem, PeriodSection, TaskFormSheet, DayHeader, campos do formulário
+    recurring/   # RecurringFormSheet, RecurringRow, campo "Repetir"
     calendar/    # DayCell, HeatLegend
     dashboard/   # StatTile, DailyBarChart, MeterList
     settings/    # TypeFormSheet, ColorSwatches
     layout/      # AppShell, TabBar, Sidebar, Page
-  pages/         # Today, Calendar, Dashboard, Settings
+  pages/         # Today, Calendar, Dashboard, Settings, Recurring
   store/         # Zustand (persistido) + hooks/ações públicas
   lib/           # funções puras: datas, períodos, %, streaks, backup (com testes)
-  hooks/         # useHotkeys, useSwipeToDelete, useToday, useKeyboardInset
+  hooks/         # useHotkeys, useSwipeToDelete, useToday, useKeyboardInset, useRecurringSync
   styles/        # tokens do design system (cores, tipografia) e base
   types/
 ```
@@ -67,6 +68,16 @@ src/
 - **Média do período** = média das % diárias dos dias com tasks.
 - **Sequência:** dias seguidos com 100%. Dias sem tasks não contam nem quebram; hoje, enquanto incompleto, não quebra.
 - **Período sugerido pelo horário:** Manhã 05:00–11:59 · Tarde 12:00–17:59 · Noite 18:00–04:59.
+
+## Tasks recorrentes
+
+Para o que se repete todo dia ou em alguns dias da semana (com ou sem horário). Dá para criar pelo campo **Repetir** do formulário de task ou em **Ajustes → Tasks recorrentes**, onde ficam todas para editar, pausar ou excluir.
+
+- Cada dia em que ela acontece ganha uma task normal na lista (com o ícone ↻), que conta na % do dia como qualquer outra.
+- As tasks são criadas até **hoje**, inclusive nos dias em que o app não foi aberto, que contam como não feitas. Dias futuros só mostram uma prévia, salva quando você mexe nela.
+- **Excluir na lista do dia** tira só daquele dia. Mudar a data de uma delas a transforma numa task avulsa.
+- **Editar** vale de hoje em diante: os dias anteriores ficam como estão, e trocar os dias da semana nunca preenche o passado.
+- **Pausar** tira as pendentes de hoje em diante. **Excluir** a recorrente faz o mesmo e mantém o histórico (dias anteriores e as já concluídas) como tasks avulsas.
 
 ## Backup
 

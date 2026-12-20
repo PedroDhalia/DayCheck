@@ -10,8 +10,10 @@ function timeSortKey(time: string): number {
   return minutes < 5 * 60 ? minutes + 24 * 60 : minutes
 }
 
-/** Tasks with a time first (ascending), then those without (by creation). */
-export function compareTasks(a: Task, b: Task): number {
+type Sortable = Pick<Task, 'time' | 'createdAt'>
+
+/** Tasks with a time first (ascending), then those without (by creation). Also sorts recurring tasks. */
+export function compareTasks(a: Sortable, b: Sortable): number {
   if (a.time && b.time) {
     return timeSortKey(a.time) - timeSortKey(b.time) || a.createdAt.localeCompare(b.createdAt)
   }

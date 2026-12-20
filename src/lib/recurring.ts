@@ -133,18 +133,13 @@ export function catchUpStart(rules: readonly RecurringTask[], today: string): st
   return start
 }
 
-const PREVIEW_PREFIX = 'preview:'
-
 /**
  * Future days are not stored ahead of time: their instances are shown as
- * previews and only saved when the user interacts with one.
+ * previews and only saved when the user interacts with one (keeping the
+ * same id, so the row doesn't remount).
  */
 export function previewInstances(rules: readonly RecurringTask[], tasks: readonly Task[], date: string): Task[] {
   return rules.flatMap((rule) =>
-    missingInstances([rule], tasks, [date], () => `${PREVIEW_PREFIX}${rule.id}:${date}`, rule.createdAt),
+    missingInstances([rule], tasks, [date], () => `${rule.id}@${date}`, rule.createdAt),
   )
-}
-
-export function isPreviewTask(task: Task): boolean {
-  return task.id.startsWith(PREVIEW_PREFIX)
 }

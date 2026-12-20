@@ -1,12 +1,23 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { CalendarDays, Clock, Trash2, X, type LucideIcon } from 'lucide-react'
-import { Button, Chip, IconButton, SegmentedControl, Sheet } from '@/components/ui'
+import { useId, useRef, useState, type FormEvent } from 'react'
+import { CalendarDays, Repeat, Trash2 } from 'lucide-react'
+import { RepeatRows } from '@/components/recurring/RepeatRows'
+import { repeatDays, useRepeatState } from '@/components/recurring/repeatState'
+import { Button, Sheet } from '@/components/ui'
 import { isValidDateKey } from '@/lib/dates'
-import { isValidTime, PERIOD_LABELS, PERIODS, periodFromTime } from '@/lib/periods'
-import { typeColorValue } from '@/lib/typeColors'
+import { isValidTime, periodFromTime } from '@/lib/periods'
+import { describeRepeat, weekdayOf } from '@/lib/recurring'
 import type { TaskInput } from '@/store'
-import type { Period, Task, TaskType } from '@/types'
-import { PERIOD_ICONS } from './periodIcons'
+import type { Period, RecurringTask, Task, TaskType, Weekday } from '@/types'
+import {
+  FieldGroup,
+  FieldLinkRow,
+  FieldRow,
+  nativeInputClass,
+  PeriodField,
+  TimeRow,
+  TitleInput,
+  TypeField,
+} from './formFields'
 
 export interface TaskFormDefaults {
   date: string
@@ -19,24 +30,32 @@ interface TaskFormSheetProps {
   onClose: () => void
   /** Task being edited; undefined creates a new one. */
   task?: Task
+  /** Rule that generated `task`, when it is a recurring task's instance. */
+  recurring?: RecurringTask
   defaults: TaskFormDefaults
   types: TaskType[]
-  onSubmit: (input: TaskInput, task?: Task) => void
+  /** `repeat` = chosen weekdays when the task should become recurring, else null. */
+  onSubmit: (input: TaskInput, task: Task | undefined, repeat: Weekday[] | null) => void
   onDelete: (task: Task) => void
+  onEditRecurring?: (rule: RecurringTask) => void
 }
-
-const PERIOD_OPTIONS = PERIODS.map((p) => ({ value: p, label: PERIOD_LABELS[p], icon: PERIOD_ICONS[p] }))
-
-const nativeInputClass =
-  'min-h-11 min-w-[6.5rem] appearance-none bg-transparent text-right text-body text-text focus:outline-none [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-date-and-time-value]:text-right'
 
 /**
  * Add/edit task. Mount with a fresh `key` each time it opens so the
  * fields start from the task (or defaults).
  */
-export function TaskFormSheet({ open, onClose, task, defaults, types, onSubmit, onDelete }: TaskFormSheetProps) {
+export function TaskFormSheet({
+  open,
+  onClose,
+  task,
+  recurring,
+  defaults,
+  types,
+  onSubmit,
+  onDelete,
+  onEditRecurring,
+}: TaskFormSheetProps) {
   const formId = useId()
-  const timeId = useId()
   const dateId = useId()
   const titleRef = useRef<HTMLInputElement>(null)
 
@@ -49,8 +68,10 @@ export function TaskFormSheet({ open, onClose, task, defaults, types, onSubmit, 
   const [periodTouched, setPeriodTouched] = useState(
     Boolean(task?.time && periodFromTime(task.time) !== task.period),
   )
+  const [repeat, setRepeat] = useRepeatState(null, weekdayOf(task?.date ?? defaults.date))
 
-  const canSave = title.trim().length > 0 && isValidDateKey(date)
+  const days = recurring ? null : repeatDays(repeat)
+  const canSave = title.trim().length > 0 && isValidDateKey(date) && (days === null || days.length > 0)
 
   function handleTimeChange(value: string) {
     setTime(value)
@@ -63,7 +84,7 @@ export function TaskFormSheet({ open, onClose, task, defaults, types, onSubmit, 
       titleRef.current?.focus()
       return
     }
-    onSubmit({ title, date, period, time: isValidTime(time) ? time : undefined, typeId }, task)
+    onSubmit({ title, date, period, time: isValidTime(time) ? time : undefined, typeId }, task, days)
     onClose()
   }
 
@@ -81,80 +102,48 @@ export function TaskFormSheet({ open, onClose, task, defaults, types, onSubmit, 
       }
     >
       <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-6">
-        <input
-          ref={titleRef}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="O que você vai fazer?"
-          aria-label="Título"
-          autoComplete="off"
-          autoCapitalize="sentences"
-          enterKeyHint="done"
-          maxLength={200}
-          className="w-full border-b border-border bg-transparent pb-3 text-title font-medium text-text transition-colors duration-150 placeholder:font-normal focus:border-primary focus:outline-none"
-        />
+        <TitleInput ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} />
 
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
-          <FieldRow icon={Clock} label="Horário" htmlFor={timeId}>
-            {time && (
-              <IconButton
-                icon={X}
-                label="Remover horário"
-                variant="muted"
-                className="-my-1 size-9"
-                onClick={() => setTime('')}
+        <div className="flex flex-col gap-2">
+          <FieldGroup>
+            <TimeRow value={time} onChange={handleTimeChange} />
+            <FieldRow icon={CalendarDays} label={days ? 'Começa em' : 'Data'} htmlFor={dateId}>
+              <input
+                id={dateId}
+                type="date"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className={nativeInputClass}
               />
+            </FieldRow>
+            {recurring ? (
+              <FieldLinkRow
+                icon={Repeat}
+                label="Repete"
+                value={recurring.paused ? 'Pausada' : describeRepeat(recurring.weekdays)}
+                onClick={() => onEditRecurring?.(recurring)}
+              />
+            ) : (
+              <RepeatRows value={repeat} onChange={setRepeat} allowNever />
             )}
-            <input
-              id={timeId}
-              type="time"
-              value={time}
-              onChange={(e) => handleTimeChange(e.target.value)}
-              className={nativeInputClass}
-            />
-          </FieldRow>
-          <FieldRow icon={CalendarDays} label="Data" htmlFor={dateId}>
-            <input
-              id={dateId}
-              type="date"
-              required
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className={nativeInputClass}
-            />
-          </FieldRow>
+          </FieldGroup>
+          {recurring && (
+            <p className="px-1 text-footnote text-text-muted">
+              Mudanças aqui valem só para este dia. Para mudar todos os dias, toque em Repete.
+            </p>
+          )}
         </div>
 
-        <Field label="Período">
-          <SegmentedControl
-            label="Período"
-            value={period}
-            options={PERIOD_OPTIONS}
-            onChange={(p) => {
-              setPeriod(p)
-              setPeriodTouched(true)
-            }}
-          />
-        </Field>
+        <PeriodField
+          value={period}
+          onChange={(p) => {
+            setPeriod(p)
+            setPeriodTouched(true)
+          }}
+        />
 
-        <Field label="Tipo">
-          {types.length > 0 ? (
-            <div role="group" aria-label="Tipo" className="flex flex-wrap gap-2">
-              {types.map((t) => (
-                <Chip
-                  key={t.id}
-                  color={typeColorValue(t.color)}
-                  selected={typeId === t.id}
-                  onClick={() => setTypeId(typeId === t.id ? undefined : t.id)}
-                >
-                  {t.name}
-                </Chip>
-              ))}
-            </div>
-          ) : (
-            <p className="px-1 text-subhead text-text-muted">Crie tipos em Ajustes.</p>
-          )}
-        </Field>
+        <TypeField types={types} value={typeId} onChange={setTypeId} />
 
         {task && (
           <Button
@@ -166,38 +155,10 @@ export function TaskFormSheet({ open, onClose, task, defaults, types, onSubmit, 
               onDelete(task)
             }}
           >
-            Excluir task
+            {recurring ? 'Excluir só deste dia' : 'Excluir task'}
           </Button>
         )}
       </form>
     </Sheet>
-  )
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="px-1 text-footnote font-medium text-text-secondary">{label}</p>
-      {children}
-    </div>
-  )
-}
-
-interface FieldRowProps {
-  icon: LucideIcon
-  label: string
-  htmlFor: string
-  children: ReactNode
-}
-
-function FieldRow({ icon: Icon, label, htmlFor, children }: FieldRowProps) {
-  return (
-    <div className="flex min-h-12 items-center gap-3 bg-background/50 pr-2 pl-3 transition-colors duration-150 focus-within:bg-primary/5">
-      <Icon size={18} strokeWidth={1.9} className="shrink-0 text-text-muted" aria-hidden />
-      <label htmlFor={htmlFor} className="flex-1 text-body">
-        {label}
-      </label>
-      {children}
-    </div>
   )
 }

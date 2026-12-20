@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { Repeat, Trash2 } from 'lucide-react'
 import { Checkbox, IconButton } from '@/components/ui'
 import { useSwipeToDelete } from '@/hooks/useSwipeToDelete'
 import { cn } from '@/lib/cn'
@@ -19,7 +19,8 @@ interface TaskItemProps {
  */
 export function TaskItem({ task, type, onToggle, onOpen, onDelete }: TaskItemProps) {
   const { offset, dragging, handlers, consumeSwipeClick } = useSwipeToDelete(() => onDelete(task))
-  const hasMeta = Boolean(task.time || type)
+  const recurring = Boolean(task.recurringId)
+  const hasMeta = Boolean(task.time || type || recurring)
 
   return (
     <li className="group/item relative">
@@ -86,6 +87,12 @@ export function TaskItem({ task, type, onToggle, onOpen, onDelete }: TaskItemPro
                       aria-hidden
                     />
                     {type.name}
+                  </span>
+                )}
+                {recurring && (
+                  <span className="inline-flex items-center" title="Recorrente">
+                    <Repeat size={12} strokeWidth={2.2} className="text-text-muted" aria-hidden />
+                    <span className="sr-only">Recorrente</span>
                   </span>
                 )}
               </span>

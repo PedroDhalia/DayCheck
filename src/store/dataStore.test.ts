@@ -192,9 +192,9 @@ describe('recurring tasks', () => {
 
   it('materializes a previewed day only once', () => {
     const rule = dataActions.addRecurring({ ...academia, weekdays: [6] }, MON, MON)
-    const first = dataActions.materializeInstance(rule.id, SAT)
+    const first = dataActions.materializeInstance(rule.id, SAT, 'preview-id')
     const second = dataActions.materializeInstance(rule.id, SAT)
-    expect(first).toBeDefined()
+    expect(first?.id).toBe('preview-id')
     expect(second).toBe(first)
     expect(tasksOf(rule.id)).toHaveLength(1)
   })

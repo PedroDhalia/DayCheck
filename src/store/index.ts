@@ -50,7 +50,7 @@ export const dataActions = {
   makeTaskRecurring: (taskId: string, weekdays: Weekday[], today?: string) =>
     state().makeTaskRecurring(taskId, weekdays, today),
   syncRecurring: (today?: string) => state().syncRecurring(today),
-  materializeInstance: (ruleId: string, date: string) => state().materializeInstance(ruleId, date),
+  materializeInstance: (ruleId: string, date: string, id?: string) => state().materializeInstance(ruleId, date, id),
   replaceAll: (data: DataSnapshot) => state().replaceAll(data),
   resetAll: () => state().resetAll(),
   /** Current data, e.g. for export. */

@@ -4,7 +4,6 @@ import {
   catchUpStart,
   datesBetween,
   describeRepeat,
-  isPreviewTask,
   missingInstances,
   normalizeWeekdays,
   occursOn,
@@ -117,13 +116,12 @@ describe('catchUpStart', () => {
 })
 
 describe('previewInstances', () => {
-  it('shows the missing instances of a day with recognizable ids', () => {
+  it('shows the missing instances of a day with stable ids', () => {
     const shown = makeRecurring()
     const done = makeRecurring()
     const previews = previewInstances([shown, done], [makeTask({ date: SAT, recurringId: done.id })], SAT)
     expect(previews).toHaveLength(1)
-    expect(previews[0].recurringId).toBe(shown.id)
-    expect(isPreviewTask(previews[0])).toBe(true)
-    expect(isPreviewTask(makeTask())).toBe(false)
+    expect(previews[0]).toMatchObject({ id: `${shown.id}@${SAT}`, recurringId: shown.id, date: SAT })
+    expect(previewInstances([shown, done], [], SAT).map((t) => t.id)).toEqual([`${shown.id}@${SAT}`, `${done.id}@${SAT}`])
   })
 })

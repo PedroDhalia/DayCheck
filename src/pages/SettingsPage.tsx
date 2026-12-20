@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { Download, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, Plus, Repeat, Trash2, Upload } from 'lucide-react'
+import { useNavigate } from 'react-router'
 import { Page } from '@/components/layout/Page'
 import { TypeFormSheet } from '@/components/settings/TypeFormSheet'
 import { ConfirmSheet, ListGroup, ListRow, showToast } from '@/components/ui'
@@ -7,7 +8,7 @@ import { backupFileName, createBackup, parseBackup } from '@/lib/backup'
 import { saveJsonFile } from '@/lib/files'
 import { pluralize } from '@/lib/format'
 import { typeColorValue } from '@/lib/typeColors'
-import { dataActions, useAllTasks, useTaskTypes, type TypeInput } from '@/store'
+import { dataActions, useAllTasks, useRecurringTasks, useTaskTypes, type TypeInput } from '@/store'
 import type { DataSnapshot, TaskType } from '@/types'
 
 interface TypeFormState {
@@ -22,9 +23,18 @@ interface ImportState {
   skipped: number
 }
 
+/** "10 tasks e 3 tipos" / "10 tasks, 3 tipos e 2 recorrentes" */
+function describeData(data: DataSnapshot): string {
+  const parts = [pluralize(data.tasks.length, 'task', 'tasks'), pluralize(data.types.length, 'tipo', 'tipos')]
+  if (data.recurring.length > 0) parts.push(pluralize(data.recurring.length, 'recorrente', 'recorrentes'))
+  return `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}`
+}
+
 export function SettingsPage() {
+  const navigate = useNavigate()
   const types = useTaskTypes()
   const tasks = useAllTasks()
+  const recurring = useRecurringTasks()
   const countByType = useMemo(() => {
     const counts = new Map<string, number>()
     for (const t of tasks) if (t.typeId) counts.set(t.typeId, (counts.get(t.typeId) ?? 0) + 1)
@@ -80,6 +90,16 @@ export function SettingsPage() {
   return (
     <Page title="Ajustes">
       <div className="flex flex-col gap-8">
+        <ListGroup title="Rotina" footer="Tasks que entram sozinhas na sua lista todo dia ou em alguns dias da semana.">
+          <ListRow
+            icon={Repeat}
+            label="Tasks recorrentes"
+            detail={recurring.length > 0 ? recurring.length : undefined}
+            chevron
+            onClick={() => navigate('/ajustes/recorrentes')}
+          />
+        </ListGroup>
+
         <ListGroup title="Tipos de task">
           {types.map((type) => (
             <ListRow
@@ -151,10 +171,7 @@ export function SettingsPage() {
         message={
           importState.data && (
             <>
-              <p>
-                O backup tem {pluralize(importState.data.tasks.length, 'task', 'tasks')} e{' '}
-                {pluralize(importState.data.types.length, 'tipo', 'tipos')}.
-              </p>
+              <p>O backup tem {describeData(importState.data)}.</p>
               <p className="mt-2">
                 Isso vai substituir todos os dados atuais deste dispositivo (
                 {pluralize(tasks.length, 'task', 'tasks')}).
@@ -178,8 +195,10 @@ export function SettingsPage() {
         onConfirm={confirmReset}
         message={
           <p>
-            Todas as {pluralize(tasks.length, 'task', 'tasks')} serão apagadas e os tipos voltarão ao padrão.
-            Essa ação não pode ser desfeita.
+            {recurring.length > 0
+              ? `Todas as ${pluralize(tasks.length, 'task', 'tasks')} e ${pluralize(recurring.length, 'recorrente', 'recorrentes')} serão apagadas`
+              : `Todas as ${pluralize(tasks.length, 'task', 'tasks')} serão apagadas`}{' '}
+            e os tipos voltarão ao padrão. Essa ação não pode ser desfeita.
           </p>
         }
       />

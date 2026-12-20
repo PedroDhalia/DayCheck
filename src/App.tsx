@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
 import { CalendarPage } from '@/pages/CalendarPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { RecurringPage } from '@/pages/RecurringPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { TodayPage } from '@/pages/TodayPage'
 
@@ -19,6 +20,7 @@ export default function App() {
           <Route path="calendario" element={<CalendarPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
+          <Route path="ajustes/recorrentes" element={<RecurringPage />} />
           {UiPlayground && (
             <Route
               path="ui"

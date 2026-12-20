@@ -72,7 +72,7 @@ interface DataState extends DataSnapshot {
   /** Creates the instances that are due up to today (idempotent). */
   syncRecurring: (today?: string) => void
   /** Saves the instance of a rule on a day (used when a preview is touched). */
-  materializeInstance: (ruleId: string, date: string) => Task | undefined
+  materializeInstance: (ruleId: string, date: string, id?: string) => Task | undefined
 
   replaceAll: (data: DataSnapshot) => void
   resetAll: () => void
@@ -328,13 +328,13 @@ export const useDataStore = create<DataState>()(
         if (created.length > 0) set((s) => ({ tasks: [...s.tasks, ...created] }))
       },
 
-      materializeInstance: (ruleId, date) => {
+      materializeInstance: (ruleId, date, id = createId()) => {
         const { recurring, tasks } = get()
         const existing = tasks.find((t) => t.recurringId === ruleId && t.date === date)
         if (existing) return existing
         const rule = recurring.find((r) => r.id === ruleId)
         if (!rule) return undefined
-        const task = buildInstance(rule, date, createId(), new Date().toISOString())
+        const task = buildInstance(rule, date, id, new Date().toISOString())
         set((s) => ({ tasks: [...s.tasks, task] }))
         return task
       },
