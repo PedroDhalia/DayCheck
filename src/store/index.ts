@@ -3,10 +3,16 @@
  * `dataActions` — never touching storage directly.
  */
 import { useShallow } from 'zustand/react/shallow'
-import type { DataSnapshot, Task, TaskType } from '@/types'
-import { useDataStore, type TaskInput, type TypeInput } from './dataStore'
+import type { DataSnapshot, RecurringTask, Task, TaskType, Weekday } from '@/types'
+import {
+  useDataStore,
+  type RecurringInput,
+  type RecurringRemoval,
+  type TaskInput,
+  type TypeInput,
+} from './dataStore'
 
-export type { TaskInput, TypeInput }
+export type { RecurringInput, RecurringRemoval, TaskInput, TypeInput }
 
 export function useTasksForDate(date: string): Task[] {
   return useDataStore(useShallow((s) => s.tasks.filter((t) => t.date === date)))
@@ -20,6 +26,10 @@ export function useTaskTypes(): TaskType[] {
   return useDataStore((s) => s.types)
 }
 
+export function useRecurringTasks(): RecurringTask[] {
+  return useDataStore((s) => s.recurring)
+}
+
 const state = () => useDataStore.getState()
 
 export const dataActions = {
@@ -31,8 +41,18 @@ export const dataActions = {
   addType: (input: TypeInput) => state().addType(input),
   updateType: (id: string, input: TypeInput) => state().updateType(id, input),
   deleteType: (id: string) => state().deleteType(id),
+  addRecurring: (input: RecurringInput, startDate?: string, today?: string) =>
+    state().addRecurring(input, startDate, today),
+  updateRecurring: (id: string, input: RecurringInput, today?: string) => state().updateRecurring(id, input, today),
+  setRecurringPaused: (id: string, paused: boolean, today?: string) => state().setRecurringPaused(id, paused, today),
+  deleteRecurring: (id: string, today?: string) => state().deleteRecurring(id, today),
+  restoreRecurring: (removal: RecurringRemoval) => state().restoreRecurring(removal),
+  makeTaskRecurring: (taskId: string, weekdays: Weekday[], today?: string) =>
+    state().makeTaskRecurring(taskId, weekdays, today),
+  syncRecurring: (today?: string) => state().syncRecurring(today),
+  materializeInstance: (ruleId: string, date: string) => state().materializeInstance(ruleId, date),
   replaceAll: (data: DataSnapshot) => state().replaceAll(data),
   resetAll: () => state().resetAll(),
   /** Current data, e.g. for export. */
-  snapshot: (): DataSnapshot => ({ tasks: state().tasks, types: state().types }),
+  snapshot: (): DataSnapshot => ({ tasks: state().tasks, types: state().types, recurring: state().recurring }),
 }

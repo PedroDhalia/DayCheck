@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTask } from '@/test/factories'
+import { makeRecurring, makeTask } from '@/test/factories'
 import type { TaskType } from '@/types'
 import { backupFileName, createBackup, parseBackup } from './backup'
 
@@ -15,8 +15,37 @@ describe('backup', () => {
       makeTask({ typeId: 'type-a', time: '08:00' }),
       makeTask({ completed: true, completedAt: '2026-11-09T10:00:00.000Z' }),
     ]
-    const result = parseBackup(JSON.stringify(createBackup({ tasks, types })))
-    expect(result).toEqual({ ok: true, data: { tasks, types }, skipped: 0 })
+    const recurring = [makeRecurring({ typeId: 'type-a', time: '07:00', weekdays: [1, 3], skipDates: ['2026-11-11'] })]
+    tasks.push(makeTask({ recurringId: recurring[0].id }))
+    const result = parseBackup(JSON.stringify(createBackup({ tasks, types, recurring })))
+    expect(result).toEqual({ ok: true, data: { tasks, types, recurring }, skipped: 0 })
+  })
+
+  it('accepts v1 files, which have no recurring tasks', () => {
+    const task = makeTask()
+    const result = parseBackup(fileWith({ tasks: [task], types }))
+    expect(result).toEqual({ ok: true, data: { tasks: [task], types, recurring: [] }, skipped: 0 })
+  })
+
+  it('validates recurring tasks and drops broken references to them', () => {
+    const valid = makeRecurring({ typeId: 'missing' })
+    const result = parseBackup(
+      fileWith({
+        types,
+        recurring: [
+          valid,
+          { ...makeRecurring(), weekdays: [] },
+          { ...makeRecurring(), weekdays: [9] },
+          { ...makeRecurring(), startDate: 'ontem' },
+          { ...makeRecurring(), period: 'night' },
+        ],
+        tasks: [makeTask({ recurringId: valid.id }), makeTask({ recurringId: 'gone' })],
+      }),
+    )
+    if (!result.ok) throw new Error(result.error)
+    expect(result.skipped).toBe(4)
+    expect(result.data.recurring).toEqual([{ ...valid, typeId: undefined }])
+    expect(result.data.tasks.map((t) => t.recurringId)).toEqual([valid.id, undefined])
   })
 
   it('names the file with the date', () => {
