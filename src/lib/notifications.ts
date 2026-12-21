@@ -1,4 +1,4 @@
-import type { RecurringTask, Task } from '@/types'
+import type { Period, RecurringTask, Task } from '@/types'
 import { parseDateKey, shiftDateKey, todayKey } from './dates'
 import { datesBetween, previewInstances } from './recurring'
 
@@ -22,6 +22,19 @@ export const MAX_PUSH_ITEMS = 600
 /** "Avisar antes" options, in minutes (0 = only at the time). */
 export const LEAD_OPTIONS = [0, 5, 10, 15, 30, 60] as const
 
+/** Tasks without a time are notified once, at the start of their period. */
+export const PERIOD_NOTIFY_TIMES: Record<Period, string> = {
+  morning: '07:00',
+  afternoon: '12:00',
+  evening: '19:00',
+}
+
+const PERIOD_BODIES: Record<Period, string> = {
+  morning: 'Para esta manhã',
+  afternoon: 'Para esta tarde',
+  evening: 'Para esta noite',
+}
+
 /** "5 min", "1 h" */
 export function formatLead(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`
@@ -40,8 +53,9 @@ export function taskMoment(date: string, time: string): Date {
 }
 
 /**
- * Notifications still to come for tasks with a time that are not done:
- * stored tasks, plus recurring tasks on future days (not stored yet).
+ * Notifications still to come for tasks that are not done: stored tasks,
+ * plus recurring tasks on future days (not stored yet). The early warning
+ * only applies to tasks with a time.
  */
 export function buildPushItems(
   tasks: readonly Task[],
@@ -67,12 +81,15 @@ export function buildPushItems(
     const dayTasks = date > today ? [...stored, ...previewInstances(rules, stored, date)] : stored
 
     for (const task of dayTasks) {
-      if (!task.time || task.completed) continue
-      const at = taskMoment(date, task.time).getTime()
+      if (task.completed) continue
+      const at = taskMoment(date, task.time || PERIOD_NOTIFY_TIMES[task.period]).getTime()
       const tag = `${task.recurringId ?? task.id}@${date}`
       const base = { title: task.title, url: `/dia/${date}`, tag }
 
-      if (at > nowMs) items.push({ ...base, id: `${tag}:0`, at, body: `Agora · ${task.time}` })
+      const body = task.time ? `Agora · ${task.time}` : PERIOD_BODIES[task.period]
+      if (at > nowMs) items.push({ ...base, id: `${tag}:0`, at, body })
+      if (!task.time) continue
+
       const early = at - leadMinutes * 60_000
       if (leadMinutes > 0 && early > nowMs) {
         items.push({ ...base, id: `${tag}:${leadMinutes}`, at: early, body: `Em ${formatLead(leadMinutes)} · ${task.time}` })

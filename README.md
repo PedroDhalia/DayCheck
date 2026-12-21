@@ -86,9 +86,9 @@ Para o que se repete todo dia ou em alguns dias da semana (com ou sem horário).
 
 ## Notificações
 
-Ajustes → Notificações → **Ativar** avisa na hora de cada task com horário, mesmo com o app fechado, com um aviso extra opcional antes (5 min a 1 h). No iPhone exige o app instalado na Tela de Início (iOS 16.4+).
+Ajustes → Notificações → **Ativar** avisa na hora de cada task, mesmo com o app fechado, com um aviso extra opcional antes (5 min a 1 h). Tasks sem horário avisam uma vez, no turno: Manhã 07:00 · Tarde 12:00 · Noite 19:00 (sem o aviso antes). No iPhone exige o app instalado na Tela de Início (iOS 16.4+).
 
-Como o iPhone não deixa um PWA agendar notificações sozinho, o app envia ao servidor os avisos das próximas 3 semanas (título, horário e link do dia) sempre que algo muda e quando é aberto. Um relógio externo chama o servidor a cada minuto, e ele envia por Web Push o que venceu. Tasks concluídas, sem horário ou removidas do dia não notificam. Horários antes das 05:00 contam como a madrugada seguinte, como na lista.
+Como o iPhone não deixa um PWA agendar notificações sozinho, o app envia ao servidor os avisos das próximas 3 semanas (título, horário e link do dia) sempre que algo muda e quando é aberto. Um relógio externo chama o servidor a cada minuto, e ele envia por Web Push o que venceu. Tasks concluídas ou removidas do dia não notificam. Horários antes das 05:00 contam como a madrugada seguinte, como na lista.
 
 Configuração do servidor (Vercel):
 

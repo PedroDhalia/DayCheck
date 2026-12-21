@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import { BellOff, BellRing, ChevronsUpDown, Clock, Send } from 'lucide-react'
 import { ListGroup, ListRow, showToast } from '@/components/ui'
-import { formatLead, LEAD_OPTIONS } from '@/lib/notifications'
+import { formatLead, LEAD_OPTIONS, PERIOD_NOTIFY_TIMES } from '@/lib/notifications'
 import {
   notificationPermission,
   pushSupport,
@@ -13,6 +13,8 @@ import {
 import { useNotificationStore } from '@/store/notificationStore'
 
 const leadLabel = (minutes: number) => (minutes === 0 ? 'Só na hora' : `${formatLead(minutes)} antes`)
+
+const periodTimes = `manhã ${PERIOD_NOTIFY_TIMES.morning}, tarde ${PERIOD_NOTIFY_TIMES.afternoon}, noite ${PERIOD_NOTIFY_TIMES.evening}`
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Algo deu errado.')
 
@@ -81,7 +83,7 @@ export function NotificationSettings() {
           syncError ??
           (denied
             ? 'As notificações estão bloqueadas para o DayCheck. Libere em Ajustes do iPhone → Notificações → DayCheck e toque em Ativar.'
-            : 'Receba um aviso na hora de cada task com horário, mesmo com o app fechado.')
+            : 'Receba um aviso na hora de cada task, mesmo com o app fechado.')
         }
       >
         <ListRow icon={BellRing} tone="primary" label="Ativar notificações" onClick={enable} />
@@ -100,7 +102,7 @@ export function NotificationSettings() {
       title="Notificações"
       footer={
         <>
-          Você recebe um aviso na hora de cada task com horário. {status}
+          Você recebe um aviso na hora de cada task. As sem horário avisam no turno: {periodTimes}. {status}
           <span className="mt-1 block">
             Para isso, o título e o horário das tasks das próximas 3 semanas ficam guardados no servidor do DayCheck.
           </span>
