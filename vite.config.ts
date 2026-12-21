@@ -37,7 +37,11 @@ export default defineConfig({
         // iOS keeps its own copy of splash screens; no need to precache ~30 images.
         globIgnores: ['**/apple-splash-*'],
         navigateFallback: 'index.html',
+        // The API is always network-only (never the cached app shell).
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // Push notification handlers (public/push-sw.js).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

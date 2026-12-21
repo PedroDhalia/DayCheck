@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Toaster } from '@/components/ui/Toaster'
+import { useNotificationSync } from '@/hooks/useNotificationSync'
 import { useRecurringSync } from '@/hooks/useRecurringSync'
 import { NAV_ITEMS } from './navItems'
 import { Sidebar } from './Sidebar'
@@ -9,6 +10,7 @@ import { TabBar } from './TabBar'
 export function AppShell() {
   const { pathname } = useLocation()
   useRecurringSync()
+  useNotificationSync()
 
   // New screen: start at the top, and name the browser tab after it.
   useEffect(() => {

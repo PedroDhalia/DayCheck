@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { Download, Plus, Repeat, Trash2, Upload } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Page } from '@/components/layout/Page'
+import { NotificationSettings } from '@/components/settings/NotificationSettings'
 import { TypeFormSheet } from '@/components/settings/TypeFormSheet'
 import { ConfirmSheet, ListGroup, ListRow, showToast } from '@/components/ui'
 import { backupFileName, createBackup, parseBackup } from '@/lib/backup'
@@ -99,6 +100,8 @@ export function SettingsPage() {
             onClick={() => navigate('/ajustes/recorrentes')}
           />
         </ListGroup>
+
+        <NotificationSettings />
 
         <ListGroup title="Tipos de task">
           {types.map((type) => (
